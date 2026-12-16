@@ -50,7 +50,7 @@
   "archive.cancel": "取消",
   "archive.error": "归档失败：{message}",
   "archived.title": "已归档（{n}）",
-    "archived.tag": "已归档",
+  "archived.tag": "已归档",
   "archiveWorkspace.action": "归档工作区",
   "archivedWorkspaces.title": "已归档工作区（{n}）",
   "archived.restore": "恢复",
@@ -92,5 +92,12 @@
   "untitled": "未命名工作区",
   "unnamedSession": "未命名会话",
   "current": "当前打开",
-  "path": "{path}"
+  "path": "{path}",
+  "delete.action": "彻底删除",
+  "delete.sessionConfirm": "彻底删除「{title}」？此操作不可恢复，磁盘上的会话记录也会被删除。",
+  "delete.workspaceConfirm": "彻底删除「{title}」？将同时删除其下 {n} 个会话，此操作不可恢复。",
+  "delete.stopAndDelete": "停止并删除",
+  "delete.cancel": "取消",
+  "delete.running": "该任务正在运行，删除前会先停止。",
+  "delete.error": "删除失败：{message}"
 }

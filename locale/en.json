@@ -50,7 +50,7 @@
   "archive.cancel": "Cancel",
   "archive.error": "Could not archive: {message}",
   "archived.title": "Archived ({n})",
-    "archived.tag": "Archived",
+  "archived.tag": "Archived",
   "archiveWorkspace.action": "Archive workspace",
   "archivedWorkspaces.title": "Archived workspaces ({n})",
   "archived.restore": "Restore",
@@ -92,5 +92,12 @@
   "untitled": "Untitled workspace",
   "unnamedSession": "Untitled session",
   "current": "Open now",
-  "path": "{path}"
+  "path": "{path}",
+  "delete.action": "Delete permanently",
+  "delete.sessionConfirm": "Delete \"{title}\" permanently? This cannot be undone; its session record on disk is removed too.",
+  "delete.workspaceConfirm": "Delete \"{title}\" permanently? Its {n} session(s) are removed too. This cannot be undone.",
+  "delete.stopAndDelete": "Stop and delete",
+  "delete.cancel": "Cancel",
+  "delete.running": "This task is running; it will be stopped first.",
+  "delete.error": "Delete failed: {message}"
 }

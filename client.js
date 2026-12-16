@@ -84,6 +84,13 @@ window.__ModuleLoader__.load({
       'archive.confirm': '"{name}" still has running work. Stop it and archive?',
       'archive.stop': 'Stop and archive',
       'archive.cancel': 'Cancel',
+      'delete.action': 'Delete permanently',
+      'delete.sessionConfirm': 'Delete "{title}" permanently? This cannot be undone; its session record on disk is removed too.',
+      'delete.workspaceConfirm': 'Delete "{title}" permanently? Its {n} session(s) are removed too. This cannot be undone.',
+      'delete.stopAndDelete': 'Stop and delete',
+      'delete.cancel': 'Cancel',
+      'delete.running': 'This task is running; it will be stopped first.',
+      'delete.error': 'Delete failed: {message}',
       'archive.error': 'Could not archive: {message}',
       'archived.title': 'Archived ({n})',
       'archived.tag': 'Archived',
@@ -177,6 +184,13 @@ window.__ModuleLoader__.load({
       'archive.confirm': '“{name}”仍有正在执行的工作。停止并归档？',
       'archive.stop': '停止并归档',
       'archive.cancel': '取消',
+      'delete.action': '彻底删除',
+      'delete.sessionConfirm': '彻底删除「{title}」？此操作不可恢复，磁盘上的会话记录也会被删除。',
+      'delete.workspaceConfirm': '彻底删除「{title}」？将同时删除其下 {n} 个会话，此操作不可恢复。',
+      'delete.stopAndDelete': '停止并删除',
+      'delete.cancel': '取消',
+      'delete.running': '该任务正在运行，删除前会先停止。',
+      'delete.error': '删除失败：{message}',
       'archive.error': '归档失败：{message}',
       'archived.title': '已归档（{n}）',
       'archived.tag': '已归档',
@@ -246,7 +260,7 @@ window.__ModuleLoader__.load({
       '.wsb-add{flex:none;width:22px;height:22px;border:none;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}',
       '.wsb-add:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}',
       '.wsb-add:disabled{opacity:.5;cursor:default}',
-      '.wsb-add:focus-visible,.wsb-autosort:focus-visible,.wsb-chip:focus-visible,.wsb-toggle:focus-visible,.wsb-new:focus-visible,.wsb-ws-archive:focus-visible,.wsb-rename-action:focus-visible,.wsb-rename-save:focus-visible,.wsb-rename-cancel:focus-visible,.wsb-session-main:focus-visible,.wsb-session-rename:focus-visible,.wsb-session-archive:focus-visible,.wsb-rail-btn:focus-visible,.wsb-empty-action:focus-visible,.wsb-more:focus-visible,.wsb-search-clear:focus-visible,.wsb-confirm-primary:focus-visible,.wsb-confirm-secondary:focus-visible,.wsb-archived-head:focus-visible,.wsb-restore:focus-visible,.wsb-update-close:focus-visible,.wsb-update-primary:focus-visible,.wsb-update-secondary:focus-visible,.wsb-update-tertiary:focus-visible,.wsb-update-link:focus-visible{outline:2px solid var(--dsw-alias-brand-primary,#4c8df6);outline-offset:1px}',
+      '.wsb-add:focus-visible,.wsb-autosort:focus-visible,.wsb-chip:focus-visible,.wsb-toggle:focus-visible,.wsb-new:focus-visible,.wsb-ws-archive:focus-visible,.wsb-rename-action:focus-visible,.wsb-rename-save:focus-visible,.wsb-rename-cancel:focus-visible,.wsb-session-main:focus-visible,.wsb-session-rename:focus-visible,.wsb-session-archive:focus-visible,.wsb-session-delete:focus-visible,.wsb-ws-delete:focus-visible,.wsb-rail-btn:focus-visible,.wsb-empty-action:focus-visible,.wsb-more:focus-visible,.wsb-search-clear:focus-visible,.wsb-confirm-primary:focus-visible,.wsb-confirm-secondary:focus-visible,.wsb-archived-head:focus-visible,.wsb-restore:focus-visible,.wsb-update-close:focus-visible,.wsb-update-primary:focus-visible,.wsb-update-secondary:focus-visible,.wsb-update-tertiary:focus-visible,.wsb-update-link:focus-visible{outline:2px solid var(--dsw-alias-brand-primary,#4c8df6);outline-offset:1px}',
       '.wsb-search{display:flex;align-items:center;gap:6px;height:28px;padding:0 8px;border:1px solid transparent;border-radius:7px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary)}',
       '.wsb-search:focus-within{border-color:var(--dsw-alias-brand-primary,#4c8df6);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary)}',
       '.wsb-search-icon{flex:none;display:inline-flex;align-items:center;justify-content:center}',
@@ -333,7 +347,7 @@ window.__ModuleLoader__.load({
       '.wsb-session-rename:disabled{opacity:.4;cursor:default}',
       '.wsb-session-archive{flex:none;width:22px;height:22px;border:none;border-radius:5px;background:transparent;color:var(--dsw-alias-label-secondary);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;padding:0;margin-right:2px}',
       '.wsb-session:hover .wsb-session-archive{opacity:.75}',
-      '.wsb-session-archive:focus-visible{opacity:1}',
+      '.wsb-session-archive:focus-visible,.wsb-session-delete:focus-visible,.wsb-ws-delete:focus-visible{opacity:1}',
       '.wsb-session-archive:hover{background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);opacity:1}',
       '.wsb-session-archive:disabled{opacity:.4;cursor:default}',
       '@media (hover:none){.wsb-session-grip,.wsb-session-rename,.wsb-session-archive{opacity:.65}}',
@@ -342,14 +356,15 @@ window.__ModuleLoader__.load({
       '.wsb-more .wsb-chevron{width:10px;height:10px}',
       '.wsb-confirm{margin:0 8px 6px;padding:7px 8px;border:1px solid color-mix(in srgb,var(--dsw-alias-state-warn-primary,#d99a2b) 35%,transparent);border-radius:7px;background:color-mix(in srgb,var(--dsw-alias-state-warn-primary,#d99a2b) 10%,transparent);color:var(--dsw-alias-label-primary);font-size:11px;line-height:1.45;display:flex;flex-direction:column;gap:6px}',
       '.wsb-confirm-text{overflow-wrap:anywhere}',
+      '.wsb-confirm-hint{font-size:11px;color:var(--dsw-alias-label-secondary);margin:2px 0 6px}',
+      '.wsb-delete-inline{margin-left:4px}',
       '.wsb-confirm-actions{display:flex;gap:6px}',
       '.wsb-confirm-primary,.wsb-confirm-secondary{padding:3px 9px;border-radius:6px;font:inherit;font-size:11px;cursor:pointer}',
       '.wsb-confirm-primary{border:none;background:var(--dsw-alias-brand-primary,#4c8df6);color:#fff}',
       '.wsb-confirm-secondary{border:1px solid var(--dsw-alias-border-l2);background:transparent;color:var(--dsw-alias-label-primary)}',
       '.wsb-confirm-secondary:hover{background:var(--dsw-alias-bg-layer-2)}',
       '.wsb-confirm-primary:disabled,.wsb-confirm-secondary:disabled{opacity:.55;cursor:default}',
-      '.wsb-chip{flex:none;display:inline-flex;align-items:center;padding:0 5px;height:16px;border-radius:5px;font-size:10px;line-height:1;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);border:1px solid var(--dsw-alias-border-l1)}',
-      '.wsb-chip-archived{opacity:.9}',
+      '.wsb-archived-tag{flex:none;display:inline-flex;align-items:center;padding:0 5px;height:16px;border-radius:5px;font-size:10px;line-height:1;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);border:1px solid var(--dsw-alias-border-l1)}',
       '.wsb-archived{margin:6px 0 2px;padding-top:4px;border-top:1px solid var(--dsw-alias-border-l1)}',      '.wsb-archived-head{display:flex;align-items:center;gap:5px;width:100%;padding:4px 4px;border:none;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:10.5px;text-align:left;cursor:pointer}',
       '.wsb-archived-head:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}',
       '.wsb-archived-list{display:flex;flex-direction:column;gap:1px;padding:0 2px}',
@@ -1090,6 +1105,18 @@ window.__ModuleLoader__.load({
       )
     }
 
+    function TrashIcon({ size }) {
+      const dimension = size === undefined ? 13 : size
+      return h(
+        'svg',
+        { width: dimension, height: dimension, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true', focusable: 'false', style: { display: 'block' } },
+        h('path', { d: 'M4 7h16' }),
+        h('path', { d: 'M9.5 7V5h5v2' }),
+        h('path', { d: 'M6.5 7l.8 12h9.4l.8-12' }),
+        h('path', { d: 'M10 10.5v5M14 10.5v5' }),
+      )
+    }
+
     // ---------------------------------------------------------------------
     // Presentation pieces
     // ---------------------------------------------------------------------
@@ -1108,7 +1135,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function WorkspaceEntry({ row, now, collapsed, queryActive, dragEnabled, doneExpanded, workspaceDragging, workspaceDropHalf, workspaceCanDrop, onWorkspaceDragStart, onWorkspaceDragEnd, onWorkspaceHover, onWorkspaceDrop, onToggle, onToggleDone, onOpenSession, onNewSession, onReorderSessions, onArchive, archiveBusy, onArchiveWorkspace, onRename, onRenameSession, currentId, tr }) {
+    function WorkspaceEntry({ row, now, collapsed, queryActive, dragEnabled, doneExpanded, workspaceDragging, workspaceDropHalf, workspaceCanDrop, onWorkspaceDragStart, onWorkspaceDragEnd, onWorkspaceHover, onWorkspaceDrop, onToggle, onToggleDone, onOpenSession, onNewSession, onReorderSessions, onArchive, archiveBusy, onArchiveWorkspace, onDeleteWorkspace, onDeleteSession, onRename, onRenameSession, currentId, tr }) {
       const [sessionDrag, setSessionDrag] = React.useState(null)
       const [sessionDrop, setSessionDrop] = React.useState(null)
       const [renaming, setRenaming] = React.useState(false)
@@ -1233,7 +1260,7 @@ window.__ModuleLoader__.load({
           },
           h('span', { className: 'wsb-chevron', 'aria-hidden': 'true' }, h(ChevronIcon, { open: expanded })),
           h('span', { className: 'wsb-ws-title' }, title),
-          row.archived === true ? h('span', { className: 'wsb-chip wsb-chip-archived' }, tr('archived.tag')) : null,
+          row.archived === true ? h('span', { className: 'wsb-archived-tag' }, tr('archived.tag')) : null,
           h('span', { className: 'wsb-visually-hidden' }, toggleLabel),
         ),
         h('span', { className: 'wsb-pill', 'data-state': row.state, title: pillFull }, h(StatusIcon, { state: row.state, size: 11 }), h('span', null, pillLabel)),
@@ -1251,6 +1278,22 @@ window.__ModuleLoader__.load({
               },
             },
             h(ArchiveIcon, { size: 13 }),
+          )
+          : null,
+        !row.ungrouped
+          ? h(
+            'button',
+            {
+              type: 'button',
+              className: 'wsb-ws-delete',
+              title: tr('delete.action'),
+              'aria-label': tr('delete.action'),
+              onClick: (event) => {
+                event.stopPropagation()
+                onDeleteWorkspace(row)
+              },
+            },
+            h(TrashIcon, { size: 13 }),
           )
           : null,
         !row.ungrouped && !queryActive
@@ -1305,6 +1348,7 @@ window.__ModuleLoader__.load({
             dropHalf: sessionDrop !== null && sessionDrop.id === session.id ? sessionDrop.half : null,
             onOpen: onOpenSession,
             onArchive,
+            onDelete: onDeleteSession,
             onRename: onRenameSession,
             onDragStart: () => startSessionDrag(session),
             onDragEnd: endSessionDrag,
@@ -1410,7 +1454,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function SessionEntry({ session, now, currentId, dragActive, dropHalf, queryActive, dragEnabled, archiveBusy, onOpen, onArchive, onRename, onDragStart, onDragEnd, onDragOver, onDrop, tr }) {
+    function SessionEntry({ session, now, currentId, dragActive, dropHalf, queryActive, dragEnabled, archiveBusy, onOpen, onArchive, onDelete, onRename, onDragStart, onDragEnd, onDragOver, onDrop, tr }) {
       const [renaming, setRenaming] = React.useState(false)
       const [renameDraft, setRenameDraft] = React.useState('')
       const [renameBusy, setRenameBusy] = React.useState(false)
@@ -1597,6 +1641,21 @@ window.__ModuleLoader__.load({
           },
           h(ArchiveIcon, { size: 13 }),
         ),
+        h(
+          'button',
+          {
+            type: 'button',
+            className: 'wsb-session-delete',
+            title: tr('delete.action'),
+            'aria-label': tr('delete.action'),
+            disabled: archiveBusy,
+            onClick: (event) => {
+              event.stopPropagation()
+              onDelete(session)
+            },
+          },
+          h(TrashIcon, { size: 13 }),
+        ),
       ),
       renameBar,
       )
@@ -1648,7 +1707,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function ArchivedWorkspacesSection({ items, expanded, onToggle, onRestore, tr }) {
+    function ArchivedWorkspacesSection({ items, expanded, onToggle, onRestore, onDelete, tr }) {
       if (items.length === 0) return null
       return h(
         'section',
@@ -1681,6 +1740,17 @@ window.__ModuleLoader__.load({
                   onClick: () => onRestore(item.id),
                 },
                 tr('archived.restore'),
+              ),
+              h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'wsb-restore wsb-delete-inline',
+                  title: tr('delete.action'),
+                  'aria-label': tr('delete.action'),
+                  onClick: () => onDelete(item.id),
+                },
+                tr('delete.action'),
               ),
             )),
           )
@@ -1894,6 +1964,7 @@ window.__ModuleLoader__.load({
       const unarchiveSession = typeof props.unarchiveSession === 'function' ? props.unarchiveSession : async () => {}
       const renameWorkspace = typeof props.renameWorkspace === 'function' ? props.renameWorkspace : async () => {}
       const renameSession = typeof props.renameSession === 'function' ? props.renameSession : async () => {}
+      const deleteWorkspace = typeof props.deleteWorkspace === 'function' ? props.deleteWorkspace : async () => {}
 
       const useWorkspaces = props.useWorkspaces
       const useSessions = props.useSessions
@@ -1924,6 +1995,9 @@ window.__ModuleLoader__.load({
       const [archivedOpen, setArchivedOpen] = React.useState(false)
       const [archivedWorkspacesOpen, setArchivedWorkspacesOpen] = React.useState(false)
       const [restoringId, setRestoringId] = React.useState(null)
+      const [deleteConfirm, setDeleteConfirm] = React.useState(null)
+      const [deleteBusy, setDeleteBusy] = React.useState(false)
+      const [deletedSessions, setDeletedSessions] = React.useState(() => new Set())
 
       React.useEffect(() => {
         if (addError === null) return undefined
@@ -1951,9 +2025,16 @@ window.__ModuleLoader__.load({
         for (const [id, flag] of Object.entries(archivedWorkspaces)) if (flag === true) set.add(id)
         return set
       }, [archivedWorkspaces])
+      const visibleSessions = React.useMemo(() => {
+        if (deletedSessions.size === 0) return sessionsState
+        const byId = Object.assign({}, sessionsState.byId)
+        const ids = sessionsState.ids.filter((id) => !deletedSessions.has(id))
+        for (const id of deletedSessions) delete byId[id]
+        return Object.assign({}, sessionsState, { byId, ids })
+      }, [sessionsState, deletedSessions])
       const automaticRows = React.useMemo(
-        () => buildModel(workspacesState, sessionsState, statuses, archivedWorkspaceSet, false),
-        [workspacesState, sessionsState, statuses, archivedWorkspaceSet],
+        () => buildModel(workspacesState, visibleSessions, statuses, archivedWorkspaceSet, false),
+        [workspacesState, visibleSessions, statuses, archivedWorkspaceSet],
       )
       const rows = React.useMemo(
         () => (autoSort.enabled ? automaticRows : applyFrozenOrder(automaticRows, autoSort)),
@@ -1962,8 +2043,8 @@ window.__ModuleLoader__.load({
       const queryActive = query.trim().length > 0
       const dragEnabled = !autoSort.enabled && !queryActive
       const searchRows = React.useMemo(
-        () => (queryActive ? buildModel(workspacesState, sessionsState, statuses, archivedWorkspaceSet, true) : rows),
-        [queryActive, workspacesState, sessionsState, statuses, archivedWorkspaceSet, rows],
+        () => (queryActive ? buildModel(workspacesState, visibleSessions, statuses, archivedWorkspaceSet, true) : rows),
+        [queryActive, workspacesState, visibleSessions, statuses, archivedWorkspaceSet, rows],
       )
       const visibleRows = React.useMemo(() => filterRows(searchRows, query, tr), [searchRows, query, tr])
       const counts = React.useMemo(() => {
@@ -2205,6 +2286,94 @@ window.__ModuleLoader__.load({
         }
       }
 
+      const postDelete = async (payload) => {
+        const response = await fetch('./api/workspace-status-board/delete', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(payload),
+        })
+        let body = null
+        try {
+          body = await response.json()
+        } catch {
+          body = null
+        }
+        if (!response.ok || body === null || body.ok !== true) {
+          const message = body !== null && body.error !== undefined && body.error !== null && typeof body.error.message === 'string'
+            ? body.error.message
+            : 'Delete request failed'
+          throw new Error(message)
+        }
+        return body
+      }
+
+      const requestDeleteSession = (session) => {
+        if (deleteBusy) return
+        setDeleteConfirm({
+          kind: 'session',
+          id: session.id,
+          title: session.title.length > 0 ? session.title : tr('unnamedSession'),
+          running: session.state === 'running' || session.state === 'attention',
+        })
+      }
+
+      const requestDeleteWorkspace = (row) => {
+        if (deleteBusy || row.workspaceId === undefined) return
+        setDeleteConfirm({
+          kind: 'workspace',
+          id: row.workspaceId,
+          title: row.title.length > 0 ? row.title : tr('untitled'),
+          sessionIds: row.sessions.map((session) => session.id),
+          running: row.sessions.some((session) => session.state === 'running' || session.state === 'attention'),
+        })
+      }
+
+      const confirmDelete = async () => {
+        if (deleteConfirm === null || deleteBusy) return
+        setDeleteBusy(true)
+        setNotice(null)
+        const target = deleteConfirm
+        try {
+          if (target.running && target.kind === 'session') {
+            await archiveSession(target.id, { stopActivity: true })
+          }
+          if (target.kind === 'session') {
+            await postDelete({ kind: 'session', sessionId: target.id })
+            if (target.running) {
+              try {
+                await unarchiveSession(target.id)
+              } catch {
+                /* the session is gone; a stale archive id is harmless */
+              }
+            }
+            setDeletedSessions((previous) => {
+              const next = new Set(previous)
+              next.add(target.id)
+              return next
+            })
+          } else {
+            await postDelete({ kind: 'workspace', workspaceId: target.id, sessionIds: target.sessionIds })
+            try {
+              await deleteWorkspace(target.id)
+            } catch (error) {
+              setNotice(tr('delete.error', { message: messageOf(error) }))
+            }
+            setArchivedWorkspaces((previous) => {
+              if (previous[target.id] === undefined) return previous
+              const next = Object.assign({}, previous)
+              delete next[target.id]
+              writeStoredMap(ARCHIVED_WORKSPACES_KEY, next)
+              return next
+            })
+          }
+        } catch (error) {
+          setNotice(tr('delete.error', { message: messageOf(error) }))
+        } finally {
+          setDeleteBusy(false)
+          setDeleteConfirm(null)
+        }
+      }
+
       const handleRename = async (workspaceId, title) => {
         setNotice(null)
         try {
@@ -2354,6 +2523,8 @@ window.__ModuleLoader__.load({
               onReorderSessions: reorderSessions,
               onArchive: requestArchive,
               onArchiveWorkspace: archiveWorkspace,
+        onDeleteWorkspace: requestDeleteWorkspace,
+        onDeleteSession: requestDeleteSession,
               onRename: handleRename,
               onRenameSession: handleSessionRename,
               archiveBusy,
@@ -2368,6 +2539,7 @@ window.__ModuleLoader__.load({
               expanded: archivedWorkspacesOpen,
               onToggle: () => setArchivedWorkspacesOpen((value) => !value),
               onRestore: restoreWorkspace,
+              onDelete: requestDeleteWorkspace,
               tr,
             })
             : null,
@@ -2541,6 +2713,34 @@ window.__ModuleLoader__.load({
                 ),
               ),
             ),
+          deleteConfirm === null
+            ? null
+            : h(
+              'div',
+              { className: 'wsb-confirm', role: 'alert', 'aria-label': tr('delete.action') },
+              h(
+                'div',
+                { className: 'wsb-confirm-text' },
+                deleteConfirm.kind === 'workspace'
+                  ? tr('delete.workspaceConfirm', { title: deleteConfirm.title, n: deleteConfirm.sessionIds.length })
+                  : tr('delete.sessionConfirm', { title: deleteConfirm.title }),
+              ),
+              deleteConfirm.running ? h('div', { className: 'wsb-confirm-hint' }, tr('delete.running')) : null,
+              h(
+                'div',
+                { className: 'wsb-confirm-actions' },
+                h(
+                  'button',
+                  { type: 'button', className: 'wsb-confirm-primary', disabled: deleteBusy, onClick: confirmDelete },
+                  deleteConfirm.running ? tr('delete.stopAndDelete') : tr('delete.action'),
+                ),
+                h(
+                  'button',
+                  { type: 'button', className: 'wsb-confirm-secondary', disabled: deleteBusy, onClick: () => setDeleteConfirm(null) },
+                  tr('delete.cancel'),
+                ),
+              ),
+            ),
           content,
         ),
       )
@@ -2564,6 +2764,7 @@ window.__ModuleLoader__.load({
           archiveSession: (sessionId, options) => ctx.workspaces.archiveSession(sessionId, options),
           unarchiveSession: (sessionId) => ctx.workspaces.unarchiveSession(sessionId),
           renameWorkspace: (workspaceId, title) => ctx.workspaces.rename(workspaceId, title),
+          deleteWorkspace: (workspaceId) => ctx.workspaces.delete(workspaceId),
           renameSession: (sessionId, title) => ctx.sessions
             .using(sessionId, { source: 'workspaceOperation' }, (reference) => reference.binding.session.rename(title))
             .then((result) => {
