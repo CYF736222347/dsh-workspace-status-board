@@ -32,6 +32,7 @@ window.__ModuleLoader__.load({
     const RANK = { attention: 0, running: 1, done: 2 }
     const COLLAPSE_KEY = 'dsh.workspace-status-board.collapsed.v1'
     const ARCHIVED_WORKSPACES_KEY = 'dsh.workspace-status-board.archived-workspaces.v1'
+    const ARCHIVED_SNAPSHOT_KEY = 'dsh.workspace-status-board.archived-snapshot.v1'
     const AUTO_SORT_KEY = 'dsh.workspace-status-board.auto-sort.v1'
     const DONE_PREVIEW_LIMIT = 3
     const EMPTY_MAP = new Map()
@@ -678,6 +679,24 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * Workspaces that must leave the archived set because a Session appeared
+     * after the workspace was archived. A workspace without a snapshot is not
+     * resurrected: the caller records the snapshot first (old local data).
+     */
+    function findResurrectedWorkspaces(archivedWorkspaceIds, snapshots, workspaceSessions) {
+      const out = []
+      for (const workspaceId of archivedWorkspaceIds) {
+        const snapshot = snapshots[workspaceId]
+        if (snapshot === undefined || snapshot === null || !Array.isArray(snapshot.sessionIds)) continue
+        const known = new Set(snapshot.sessionIds)
+        const current = workspaceSessions.get(workspaceId)
+        if (!Array.isArray(current)) continue
+        if (current.some((sessionId) => !known.has(sessionId))) out.push(workspaceId)
+      }
+      return out
+    }
+
+    /**
      * Freeze the current order while automatic sorting is off. Rows and sessions
      * missing from the snapshot (newly added) append in their existing relative
      * order; archived/deleted ones simply disappear.
@@ -801,6 +820,15 @@ window.__ModuleLoader__.load({
 
     function readArchivedWorkspaces() {
       return readStoredMap(ARCHIVED_WORKSPACES_KEY)
+    }
+
+    function readArchivedSnapshots() {
+      const raw = readStoredMap(ARCHIVED_SNAPSHOT_KEY)
+      const out = {}
+      for (const [id, value] of Object.entries(raw)) {
+        if (value !== null && typeof value === 'object' && Array.isArray(value.sessionIds)) out[id] = value
+      }
+      return out
     }
 
     function readAutoSort() {
@@ -1881,6 +1909,7 @@ window.__ModuleLoader__.load({
       const [collapsed, setCollapsed] = React.useState(readCollapsed)
       const [doneExpanded, setDoneExpanded] = React.useState({})
       const [archivedWorkspaces, setArchivedWorkspaces] = React.useState(readArchivedWorkspaces)
+      const [archivedSnapshots, setArchivedSnapshots] = React.useState(readArchivedSnapshots)
       const [autoSort, setAutoSort] = React.useState(readAutoSort)
       const [query, setQuery] = React.useState('')
       const [adding, setAdding] = React.useState(false)
@@ -1958,6 +1987,42 @@ window.__ModuleLoader__.load({
           }))
           .sort((left, right) => left.title.localeCompare(right.title))
       }, [workspacesState, archivedWorkspaceSet, tr])
+      React.useEffect(() => {
+        const items = workspacesState !== undefined && workspacesState !== null && Array.isArray(workspacesState.items) ? workspacesState.items : []
+        const current = new Map()
+        for (const workspace of items) {
+          current.set(workspace.workspaceId, Array.isArray(workspace.sessionIds) ? workspace.sessionIds : [])
+        }
+        const resurrected = findResurrectedWorkspaces(archivedWorkspaceSet, archivedSnapshots, current)
+        const missing = {}
+        for (const workspaceId of archivedWorkspaceSet) {
+          if (archivedSnapshots[workspaceId] !== undefined) continue
+          const ids = current.get(workspaceId)
+          if (Array.isArray(ids)) missing[workspaceId] = { sessionIds: ids, at: Date.now() }
+        }
+        const hasMissing = Object.keys(missing).length > 0
+        if (!hasMissing && resurrected.length === 0) return
+        if (hasMissing) {
+          setArchivedSnapshots((previous) => {
+            const next = Object.assign({}, previous, missing)
+            writeStoredMap(ARCHIVED_SNAPSHOT_KEY, next)
+            return next
+          })
+        }
+        if (resurrected.length === 0) return
+        setArchivedWorkspaces((previous) => {
+          const next = Object.assign({}, previous)
+          for (const workspaceId of resurrected) delete next[workspaceId]
+          writeStoredMap(ARCHIVED_WORKSPACES_KEY, next)
+          return next
+        })
+        setArchivedSnapshots((previous) => {
+          const next = Object.assign({}, previous)
+          for (const workspaceId of resurrected) delete next[workspaceId]
+          writeStoredMap(ARCHIVED_SNAPSHOT_KEY, next)
+          return next
+        })
+      }, [workspacesState, archivedWorkspaceSet, archivedSnapshots])
       const currentId = panelActive ? null : currentSessionId(sessionsState)
 
       const doneStateKey = (key) => PLUGIN_VERSION + ':' + key
@@ -1999,6 +2064,13 @@ window.__ModuleLoader__.load({
           writeStoredMap(ARCHIVED_WORKSPACES_KEY, next)
           return next
         })
+        setArchivedSnapshots((previous) => {
+          const next = Object.assign({}, previous, {
+            [row.workspaceId]: { sessionIds: row.sessions.map((session) => session.id), at: Date.now() },
+          })
+          writeStoredMap(ARCHIVED_SNAPSHOT_KEY, next)
+          return next
+        })
       }
 
       const restoreWorkspace = (workspaceId) => {
@@ -2006,6 +2078,13 @@ window.__ModuleLoader__.load({
           const next = Object.assign({}, previous)
           delete next[workspaceId]
           writeStoredMap(ARCHIVED_WORKSPACES_KEY, next)
+          return next
+        })
+        setArchivedSnapshots((previous) => {
+          if (previous[workspaceId] === undefined) return previous
+          const next = Object.assign({}, previous)
+          delete next[workspaceId]
+          writeStoredMap(ARCHIVED_SNAPSHOT_KEY, next)
           return next
         })
       }
@@ -2589,6 +2668,7 @@ window.__ModuleLoader__.load({
       __test__: {
         buildModel,
         filterRows,
+        findResurrectedWorkspaces,
       },
     }
   },

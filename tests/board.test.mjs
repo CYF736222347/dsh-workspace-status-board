@@ -45,4 +45,20 @@ assert.equal(hits.length, 1)
 assert.equal(hits[0].workspaceId, 'w2')
 assert.equal(hits[0].archived, true, 'search hits keep the archived flag')
 
+const findResurrected = mod.__test__.findResurrectedWorkspaces
+assert.equal(typeof findResurrected, 'function', 'findResurrectedWorkspaces must be exported')
+
+const snapshots = { w1: { sessionIds: ['s1'], at: 1 } }
+const unchanged = new Map([['w1', ['s1']]])
+assert.deepEqual(findResurrected(new Set(['w1']), snapshots, unchanged), [], 'no new session must not unarchive')
+
+const grown = new Map([['w1', ['s1', 's2']]])
+assert.deepEqual(findResurrected(new Set(['w1']), snapshots, grown), ['w1'], 'a new session must unarchive')
+
+const noSnapshot = new Map([['w2', ['s9']]])
+assert.deepEqual(findResurrected(new Set(['w2']), {}, noSnapshot), [], 'missing snapshot must not unarchive')
+
+const touched = new Map([['w1', ['s1']]])
+assert.deepEqual(findResurrected(new Set(['w1']), { w1: { sessionIds: ['s1'], at: 1 } }, touched), [], 'pre-existing sessions must not trigger')
+
 console.log('board.test.mjs: all assertions passed')
