@@ -2576,6 +2576,10 @@ window.__ModuleLoader__.load({
     return {
       inject: ['slots', 'locale', 'remote', 'remote.pluginManager', 'uiWorkspace', 'workspaces', 'sessions'],
       apply,
+      __test__: {
+        buildModel,
+        filterRows,
+      },
     }
   },
 })
