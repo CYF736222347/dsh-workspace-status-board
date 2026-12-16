@@ -61,4 +61,18 @@ assert.deepEqual(findResurrected(new Set(['w2']), {}, noSnapshot), [], 'missing 
 const touched = new Map([['w1', ['s1']]])
 assert.deepEqual(findResurrected(new Set(['w1']), { w1: { sessionIds: ['s1'], at: 1 } }, touched), [], 'pre-existing sessions must not trigger')
 
+const collectIds = mod.__test__.workspaceSessionIds
+assert.equal(typeof collectIds, 'function', 'workspaceSessionIds must be exported')
+const mixedWorkspaces = {
+  items: [
+    { workspaceId: 'w3', title: 'Gamma', path: 'C:\\c', sessionIds: ['s1', 's2', 's3'] },
+  ],
+  archivedSessionIds: ['s3'],
+}
+assert.deepEqual(collectIds(mixedWorkspaces, 'w3'), ['s1', 's2', 's3'], 'snapshot must use every registry session id')
+assert.deepEqual(collectIds(mixedWorkspaces, 'nope'), [])
+
+const fullSnapshot = { w3: { sessionIds: ['s1', 's2', 's3'], at: 1 } }
+assert.deepEqual(findResurrected(new Set(['w3']), fullSnapshot, new Map([['w3', ['s1', 's2', 's3']]])), [], 'a full snapshot must not self-unarchive')
+
 console.log('board.test.mjs: all assertions passed')

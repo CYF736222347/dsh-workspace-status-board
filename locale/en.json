@@ -98,6 +98,6 @@
   "delete.workspaceConfirm": "Delete \"{title}\" permanently? Its {n} session(s) are removed too. This cannot be undone.",
   "delete.stopAndDelete": "Stop and delete",
   "delete.cancel": "Cancel",
-  "delete.running": "This task is running; it will be stopped first.",
+  "delete.running": "A task is running; it will be stopped first.",
   "delete.error": "Delete failed: {message}"
 }

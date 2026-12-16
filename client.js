@@ -89,7 +89,7 @@ window.__ModuleLoader__.load({
       'delete.workspaceConfirm': 'Delete "{title}" permanently? Its {n} session(s) are removed too. This cannot be undone.',
       'delete.stopAndDelete': 'Stop and delete',
       'delete.cancel': 'Cancel',
-      'delete.running': 'This task is running; it will be stopped first.',
+      'delete.running': 'A task is running; it will be stopped first.',
       'delete.error': 'Delete failed: {message}',
       'archive.error': 'Could not archive: {message}',
       'archived.title': 'Archived ({n})',
@@ -189,7 +189,7 @@ window.__ModuleLoader__.load({
       'delete.workspaceConfirm': '彻底删除「{title}」？将同时删除其下 {n} 个会话，此操作不可恢复。',
       'delete.stopAndDelete': '停止并删除',
       'delete.cancel': '取消',
-      'delete.running': '该任务正在运行，删除前会先停止。',
+      'delete.running': '有任务正在运行，删除前会先停止。',
       'delete.error': '删除失败：{message}',
       'archive.error': '归档失败：{message}',
       'archived.title': '已归档（{n}）',
@@ -298,6 +298,8 @@ window.__ModuleLoader__.load({
       '.wsb-new:hover{background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary)}',
       '@media (hover:none){.wsb-new{opacity:1}}',
       '.wsb-ws-archive{flex:none;width:22px;height:22px;border:none;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;opacity:0}',
+      '.wsb-ws-delete{flex:none;width:22px;height:22px;border:none;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;opacity:0}',
+      '.wsb-ws:hover .wsb-ws-delete{opacity:.75}',
       '.wsb-group:hover .wsb-ws-archive,.wsb-ws-archive:focus-visible{opacity:1}',
       '.wsb-ws-archive:hover{background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary)}',
       '@media (hover:none){.wsb-ws-archive{opacity:1}}',
@@ -346,6 +348,8 @@ window.__ModuleLoader__.load({
       '.wsb-session-rename:hover{background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);opacity:1}',
       '.wsb-session-rename:disabled{opacity:.4;cursor:default}',
       '.wsb-session-archive{flex:none;width:22px;height:22px;border:none;border-radius:5px;background:transparent;color:var(--dsw-alias-label-secondary);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;padding:0;margin-right:2px}',
+      '.wsb-session-delete{flex:none;width:22px;height:22px;border:none;border-radius:5px;background:transparent;color:var(--dsw-alias-label-secondary);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;padding:0;margin-right:2px}',
+      '.wsb-session:hover .wsb-session-delete{opacity:.75}',
       '.wsb-session:hover .wsb-session-archive{opacity:.75}',
       '.wsb-session-archive:focus-visible,.wsb-session-delete:focus-visible,.wsb-ws-delete:focus-visible{opacity:1}',
       '.wsb-session-archive:hover{background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);opacity:1}',
@@ -691,6 +695,19 @@ window.__ModuleLoader__.load({
       }
       result.sort((left, right) => right.updatedAt - left.updatedAt)
       return result
+    }
+
+    /**
+     * Every Session id the registry lists for one workspace. This is the
+     * snapshot source for archiving and the delete target list, so it must
+     * stay unfiltered: archived, subagent, and blank Sessions count too.
+     */
+    function workspaceSessionIds(workspacesState, workspaceId) {
+      if (workspacesState === undefined || workspacesState === null || !Array.isArray(workspacesState.items)) return []
+      for (const workspace of workspacesState.items) {
+        if (workspace.workspaceId === workspaceId) return Array.isArray(workspace.sessionIds) ? workspace.sessionIds : []
+      }
+      return []
     }
 
     /**
@@ -1626,21 +1643,23 @@ window.__ModuleLoader__.load({
             },
             h(PencilIcon, { size: 13 }),
           ),
-        h(
-          'button',
-          {
-            type: 'button',
-            className: 'wsb-session-archive',
-            title: tr('archive.action'),
-            'aria-label': tr('archive.action'),
-            disabled: archiveBusy,
-            onClick: (event) => {
-              event.stopPropagation()
-              onArchive(session)
+        queryActive
+          ? null
+          : h(
+            'button',
+            {
+              type: 'button',
+              className: 'wsb-session-archive',
+              title: tr('archive.action'),
+              'aria-label': tr('archive.action'),
+              disabled: archiveBusy,
+              onClick: (event) => {
+                event.stopPropagation()
+                onArchive(session)
+              },
             },
-          },
-          h(ArchiveIcon, { size: 13 }),
-        ),
+            h(ArchiveIcon, { size: 13 }),
+          ),
         h(
           'button',
           {
@@ -2146,8 +2165,10 @@ window.__ModuleLoader__.load({
           return next
         })
         setArchivedSnapshots((previous) => {
+          const all = workspaceSessionIds(workspacesState, row.workspaceId)
+          const ids = all.length > 0 ? all : row.sessions.map((session) => session.id)
           const next = Object.assign({}, previous, {
-            [row.workspaceId]: { sessionIds: row.sessions.map((session) => session.id), at: Date.now() },
+            [row.workspaceId]: { sessionIds: ids, at: Date.now() },
           })
           writeStoredMap(ARCHIVED_SNAPSHOT_KEY, next)
           return next
@@ -2307,6 +2328,16 @@ window.__ModuleLoader__.load({
         return body
       }
 
+      const runningSessionIds = (ids) => ids.filter((sessionId) => {
+        const status = statuses instanceof Map ? statuses.get(sessionId) : undefined
+        if (status !== undefined && status !== null) {
+          if (status.running === true) return true
+          if (status.pendingInteraction !== undefined && status.pendingInteraction !== null) return true
+        }
+        const summary = visibleSessions.byId !== undefined && visibleSessions.byId !== null ? visibleSessions.byId[sessionId] : undefined
+        return summary !== undefined && summary !== null && summary.running === true
+      })
+
       const requestDeleteSession = (session) => {
         if (deleteBusy) return
         setDeleteConfirm({
@@ -2319,12 +2350,33 @@ window.__ModuleLoader__.load({
 
       const requestDeleteWorkspace = (row) => {
         if (deleteBusy || row.workspaceId === undefined) return
+        const all = workspaceSessionIds(workspacesState, row.workspaceId)
+        const ids = all.length > 0 ? all : row.sessions.map((session) => session.id)
+        const runningIds = runningSessionIds(ids)
         setDeleteConfirm({
           kind: 'workspace',
           id: row.workspaceId,
           title: row.title.length > 0 ? row.title : tr('untitled'),
-          sessionIds: row.sessions.map((session) => session.id),
-          running: row.sessions.some((session) => session.state === 'running' || session.state === 'attention'),
+          sessionIds: ids,
+          runningSessions: runningIds,
+          running: runningIds.length > 0,
+        })
+      }
+
+      const requestDeleteWorkspaceById = (workspaceId) => {
+        if (deleteBusy) return
+        const items = workspacesState !== undefined && workspacesState !== null && Array.isArray(workspacesState.items) ? workspacesState.items : []
+        const workspace = items.find((item) => item.workspaceId === workspaceId)
+        const rawTitle = workspace !== undefined && typeof workspace.title === 'string' ? workspace.title.trim() : ''
+        const ids = workspaceSessionIds(workspacesState, workspaceId)
+        const runningIds = runningSessionIds(ids)
+        setDeleteConfirm({
+          kind: 'workspace',
+          id: workspaceId,
+          title: rawTitle.length > 0 ? rawTitle : workspace !== undefined ? basenameOf(workspace.path) || tr('untitled') : tr('untitled'),
+          sessionIds: ids,
+          runningSessions: runningIds,
+          running: runningIds.length > 0,
         })
       }
 
@@ -2352,17 +2404,34 @@ window.__ModuleLoader__.load({
               return next
             })
           } else {
+            const running = Array.isArray(target.runningSessions) ? target.runningSessions : []
+            for (const sessionId of running) {
+              await archiveSession(sessionId, { stopActivity: true })
+            }
             await postDelete({ kind: 'workspace', workspaceId: target.id, sessionIds: target.sessionIds })
             try {
               await deleteWorkspace(target.id)
             } catch (error) {
               setNotice(tr('delete.error', { message: messageOf(error) }))
+              return
             }
+            setDeletedSessions((previous) => {
+              const next = new Set(previous)
+              for (const sessionId of target.sessionIds) next.add(sessionId)
+              return next
+            })
             setArchivedWorkspaces((previous) => {
               if (previous[target.id] === undefined) return previous
               const next = Object.assign({}, previous)
               delete next[target.id]
               writeStoredMap(ARCHIVED_WORKSPACES_KEY, next)
+              return next
+            })
+            setArchivedSnapshots((previous) => {
+              if (previous[target.id] === undefined) return previous
+              const next = Object.assign({}, previous)
+              delete next[target.id]
+              writeStoredMap(ARCHIVED_SNAPSHOT_KEY, next)
               return next
             })
           }
@@ -2539,7 +2608,7 @@ window.__ModuleLoader__.load({
               expanded: archivedWorkspacesOpen,
               onToggle: () => setArchivedWorkspacesOpen((value) => !value),
               onRestore: restoreWorkspace,
-              onDelete: requestDeleteWorkspace,
+              onDelete: requestDeleteWorkspaceById,
               tr,
             })
             : null,
@@ -2870,6 +2939,7 @@ window.__ModuleLoader__.load({
         buildModel,
         filterRows,
         findResurrectedWorkspaces,
+        workspaceSessionIds,
       },
     }
   },

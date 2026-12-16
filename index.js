@@ -9,7 +9,7 @@
  * Safety: only UUID ids are accepted and only directories that are exact
  * children of a workspace directory are removed.
  */
-import { readdir, rm, stat } from 'node:fs/promises'
+import { lstat, readdir, rm } from 'node:fs/promises'
 import { join, resolve, sep } from 'node:path'
 import { homedir } from 'node:os'
 
@@ -31,9 +31,10 @@ export function isWithin(root, target) {
   return candidate === base || candidate.startsWith(base + sep)
 }
 
-function dshHome() {
-  const configured = process.env.DSH_HOME
-  if (typeof configured === 'string' && configured.length > 0) return configured
+function dshHome(override) {
+  if (typeof override === 'string' && override.length > 0) return override
+  const configured = (process.env.DSH_HOME || '').trim()
+  if (configured.length > 0) return resolve(configured)
   return join(homedir(), '.dsh')
 }
 
@@ -57,11 +58,12 @@ async function listWorkspaceDirs(sessionsRoot) {
   }
 }
 
-async function removeSessions(sessionIds) {
-  const sessionsRoot = join(dshHome(), 'sessions')
+export async function removeSessions(sessionIds, homeOverride) {
+  const sessionsRoot = join(dshHome(homeOverride), 'sessions')
   const workspaceDirs = await listWorkspaceDirs(sessionsRoot)
   const deleted = []
   const missing = []
+  const failed = []
   for (const sessionId of sessionIds) {
     if (!isSessionId(sessionId)) {
       missing.push(sessionId)
@@ -73,25 +75,25 @@ async function removeSessions(sessionIds) {
         if (!isWithin(workspaceDir, candidate)) continue
         let info
         try {
-          info = await stat(candidate)
+          info = await lstat(candidate)
         } catch {
           continue
         }
-        if (!info.isDirectory()) continue
+        if (info.isSymbolicLink() || !info.isDirectory()) continue
         try {
           await rm(candidate, { recursive: true, force: true })
           deleted.push(sessionId)
           hit = true
-        } catch {
-          /* a locked directory surfaces through the missing list below */
+        } catch (error) {
+          failed.push({ sessionId, message: error !== null && error !== undefined && typeof error.message === 'string' ? error.message : String(error) })
         }
-        if (hit) break
+        break
       }
-      if (hit) break
+      if (hit || failed.some((entry) => entry.sessionId === sessionId)) break
     }
-    if (!hit) missing.push(sessionId)
+    if (!hit && failed.every((entry) => entry.sessionId !== sessionId)) missing.push(sessionId)
   }
-  return { deleted, missing }
+  return { deleted, missing, failed }
 }
 
 export function createDeleteHandler() {
@@ -121,6 +123,18 @@ export function createDeleteHandler() {
 
     try {
       const result = await removeSessions(sessionIds)
+      if (result.failed.length > 0) {
+        return reply({
+          ok: false,
+          error: {
+            code: 'delete-failed',
+            message: result.failed.map((entry) => entry.message).join('; '),
+          },
+          deleted: result.deleted,
+          missing: result.missing,
+          failed: result.failed,
+        }, 500)
+      }
       return reply({ ok: true, deleted: result.deleted, missing: result.missing })
     } catch (error) {
       const message = error !== null && error !== undefined && typeof error.message === 'string' ? error.message : String(error)

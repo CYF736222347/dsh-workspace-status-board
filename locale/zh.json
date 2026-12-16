@@ -98,6 +98,6 @@
   "delete.workspaceConfirm": "彻底删除「{title}」？将同时删除其下 {n} 个会话，此操作不可恢复。",
   "delete.stopAndDelete": "停止并删除",
   "delete.cancel": "取消",
-  "delete.running": "该任务正在运行，删除前会先停止。",
+  "delete.running": "有任务正在运行，删除前会先停止。",
   "delete.error": "删除失败：{message}"
 }
