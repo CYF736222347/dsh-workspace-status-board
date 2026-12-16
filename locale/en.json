@@ -50,6 +50,7 @@
   "archive.cancel": "Cancel",
   "archive.error": "Could not archive: {message}",
   "archived.title": "Archived ({n})",
+    "archived.tag": "Archived",
   "archiveWorkspace.action": "Archive workspace",
   "archivedWorkspaces.title": "Archived workspaces ({n})",
   "archived.restore": "Restore",

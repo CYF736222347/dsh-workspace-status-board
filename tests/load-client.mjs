@@ -14,6 +14,16 @@ export function loadClientBundle(file) {
     clearTimeout,
     Math,
     Date,
+    Set,
+    Map,
+    Array,
+    Object,
+    Error,
+    String,
+    Number,
+    Boolean,
+    JSON,
+    Promise,
   }
   vm.createContext(sandbox)
   vm.runInContext(readFileSync(file, 'utf8'), sandbox, { filename: file })

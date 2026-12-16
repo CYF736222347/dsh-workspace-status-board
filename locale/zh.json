@@ -50,6 +50,7 @@
   "archive.cancel": "取消",
   "archive.error": "归档失败：{message}",
   "archived.title": "已归档（{n}）",
+    "archived.tag": "已归档",
   "archiveWorkspace.action": "归档工作区",
   "archivedWorkspaces.title": "已归档工作区（{n}）",
   "archived.restore": "恢复",

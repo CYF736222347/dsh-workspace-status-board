@@ -85,6 +85,7 @@ window.__ModuleLoader__.load({
       'archive.cancel': 'Cancel',
       'archive.error': 'Could not archive: {message}',
       'archived.title': 'Archived ({n})',
+      'archived.tag': 'Archived',
       'archiveWorkspace.action': 'Archive workspace',
       'archivedWorkspaces.title': 'Archived workspaces ({n})',
       'archived.restore': 'Restore',
@@ -177,6 +178,7 @@ window.__ModuleLoader__.load({
       'archive.cancel': '取消',
       'archive.error': '归档失败：{message}',
       'archived.title': '已归档（{n}）',
+      'archived.tag': '已归档',
       'archiveWorkspace.action': '归档工作区',
       'archivedWorkspaces.title': '已归档工作区（{n}）',
       'archived.restore': '恢复',
@@ -345,8 +347,9 @@ window.__ModuleLoader__.load({
       '.wsb-confirm-secondary{border:1px solid var(--dsw-alias-border-l2);background:transparent;color:var(--dsw-alias-label-primary)}',
       '.wsb-confirm-secondary:hover{background:var(--dsw-alias-bg-layer-2)}',
       '.wsb-confirm-primary:disabled,.wsb-confirm-secondary:disabled{opacity:.55;cursor:default}',
-      '.wsb-archived{margin:6px 0 2px;padding-top:4px;border-top:1px solid var(--dsw-alias-border-l1)}',
-      '.wsb-archived-head{display:flex;align-items:center;gap:5px;width:100%;padding:4px 4px;border:none;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:10.5px;text-align:left;cursor:pointer}',
+      '.wsb-chip{flex:none;display:inline-flex;align-items:center;padding:0 5px;height:16px;border-radius:5px;font-size:10px;line-height:1;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);border:1px solid var(--dsw-alias-border-l1)}',
+      '.wsb-chip-archived{opacity:.9}',
+      '.wsb-archived{margin:6px 0 2px;padding-top:4px;border-top:1px solid var(--dsw-alias-border-l1)}',      '.wsb-archived-head{display:flex;align-items:center;gap:5px;width:100%;padding:4px 4px;border:none;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:10.5px;text-align:left;cursor:pointer}',
       '.wsb-archived-head:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}',
       '.wsb-archived-list{display:flex;flex-direction:column;gap:1px;padding:0 2px}',
       '.wsb-archived-row{display:flex;align-items:center;gap:7px;min-height:26px;padding:3px 6px 3px 10px;border-radius:6px}',
@@ -562,7 +565,7 @@ window.__ModuleLoader__.load({
       }
     }
 
-    function buildModel(workspacesState, sessionsState, statuses, archivedWorkspaceIds) {
+    function buildModel(workspacesState, sessionsState, statuses, archivedWorkspaceIds, includeArchived) {
       const items = workspacesState !== undefined && workspacesState !== null && Array.isArray(workspacesState.items) ? workspacesState.items : []
       const archivedIds = workspacesState !== undefined && workspacesState !== null && Array.isArray(workspacesState.archivedSessionIds)
         ? workspacesState.archivedSessionIds
@@ -578,8 +581,10 @@ window.__ModuleLoader__.load({
       for (const workspace of items) {
         const memberIds = Array.isArray(workspace.sessionIds) ? workspace.sessionIds : []
         for (const id of memberIds) accounted.add(id)
-        if (archivedGroups !== null && archivedGroups.has(workspace.workspaceId)) continue
-        rows.push(workspaceRowOf(workspace, memberIds, byId, map, list, archived))
+        const isArchived = archivedGroups !== null && archivedGroups.has(workspace.workspaceId)
+        if (isArchived && includeArchived !== true) continue
+        const row = workspaceRowOf(workspace, memberIds, byId, map, list, archived)
+        rows.push(isArchived ? Object.assign({}, row, { archived: true }) : row)
       }
       const strayIds = ids.filter((id) => !accounted.has(id))
       const ungrouped = strayIds.length === 0 ? null : ungroupedRowOf(strayIds, byId, map, list, archived)
@@ -1200,6 +1205,7 @@ window.__ModuleLoader__.load({
           },
           h('span', { className: 'wsb-chevron', 'aria-hidden': 'true' }, h(ChevronIcon, { open: expanded })),
           h('span', { className: 'wsb-ws-title' }, title),
+          row.archived === true ? h('span', { className: 'wsb-chip wsb-chip-archived' }, tr('archived.tag')) : null,
           h('span', { className: 'wsb-visually-hidden' }, toggleLabel),
         ),
         h('span', { className: 'wsb-pill', 'data-state': row.state, title: pillFull }, h(StatusIcon, { state: row.state, size: 11 }), h('span', null, pillLabel)),
@@ -1917,7 +1923,7 @@ window.__ModuleLoader__.load({
         return set
       }, [archivedWorkspaces])
       const automaticRows = React.useMemo(
-        () => buildModel(workspacesState, sessionsState, statuses, archivedWorkspaceSet),
+        () => buildModel(workspacesState, sessionsState, statuses, archivedWorkspaceSet, false),
         [workspacesState, sessionsState, statuses, archivedWorkspaceSet],
       )
       const rows = React.useMemo(
@@ -1926,7 +1932,11 @@ window.__ModuleLoader__.load({
       )
       const queryActive = query.trim().length > 0
       const dragEnabled = !autoSort.enabled && !queryActive
-      const visibleRows = React.useMemo(() => filterRows(rows, query, tr), [rows, query, tr])
+      const searchRows = React.useMemo(
+        () => (queryActive ? buildModel(workspacesState, sessionsState, statuses, archivedWorkspaceSet, true) : rows),
+        [queryActive, workspacesState, sessionsState, statuses, archivedWorkspaceSet, rows],
+      )
+      const visibleRows = React.useMemo(() => filterRows(searchRows, query, tr), [searchRows, query, tr])
       const counts = React.useMemo(() => {
         const next = { attention: 0, running: 0, done: 0 }
         for (const row of rows) next[row.state] += 1
